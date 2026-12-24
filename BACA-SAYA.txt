@@ -1,13 +1,15 @@
-NOTA DIGITAL (Cloudflare Workers)
+NOTA DIGITAL
 
-1. Cloudflare > Workers & Pages: buat Worker "Hello World", lalu Deploy.
-2. Edit code: ganti seluruh isi dengan isi worker.js, lalu Deploy.
-3. Buat KV namespace (nama bebas).
-4. Di Worker, tambah Binding KV, nama variabel: NOTA
-5. Settings > Variables and Secrets: tambah secret PIN, lalu Deploy.
-6. Buka alamat workers.dev, isi Pengaturan toko dengan PIN yang sama.
-7. APK: masukkan alamat tersebut ke https://www.pwabuilder.com
+A. Web (Cloudflare)
+1. Workers & Pages: buat Worker "Hello World" (atau buka Worker lama).
+2. Edit code: ganti seluruh isi dengan worker.js, Deploy.
+3. Buat KV namespace, tambah Binding bernama NOTA.
+4. Settings > Variables and Secrets: tambah secret PIN, Deploy.
 
-Cukup worker.js yang dipasang. Folder "sumber" hanya untuk mengubah tampilan:
-edit page.html, lalu jalankan build.py dari folder sumber
-(ganti dulu lokasi output di baris terakhir build.py).
+B. Android
+1. Pasang nota-digital.apk (izinkan "instal dari sumber tidak dikenal").
+2. Saat dibuka, isi alamat workers.dev Anda.
+3. Buka Pengaturan, isi data toko dan PIN.
+
+Simpan sumber/kunci.keystore (password: nota123456, alias: nota).
+Kunci ini diperlukan untuk memperbarui APK. Jangan dibagikan.
