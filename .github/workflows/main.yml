@@ -1,0 +1,88 @@
+name: Buat APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+env:
+  # ===== UBAH BAGIAN INI SAJA =====
+  NAMA_APK: "Nota Digital"
+  URL_WEB: ""   # contoh: https://nota.nama.workers.dev
+  # ================================
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Bangun APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: nota123456
+        run: |
+          set -e
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          JAR=$(ls -d $ANDROID_HOME/platforms/android-*/android.jar | sort -V | tail -1)
+          rm -rf b && mkdir -p b/src b/out b/res/drawable
+          cat > b/src/M.java <<'JAVA'
+          package id.nota;
+          import android.app.*;import android.os.*;import android.content.*;import android.net.Uri;import android.webkit.*;import android.widget.*;import android.print.*;
+          public class M extends Activity{
+           WebView w;String base;ValueCallback<Uri[]> cb;
+           public void onCreate(Bundle b){super.onCreate(b);w=new WebView(this);setContentView(w);
+            w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);
+            w.addJavascriptInterface(this,"Android");
+            w.setWebViewClient(new WebViewClient(){
+             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){String u=r.getUrl().toString();
+              if(u.startsWith(base+"/"))return false;
+              try{startActivity(new Intent(Intent.ACTION_VIEW,r.getUrl()));}catch(Exception e){toast("Aplikasi tidak ditemukan");}return true;}
+             public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())minta();}});
+            w.setWebChromeClient(new WebChromeClient(){
+             public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> c,FileChooserParams p){
+              if(cb!=null)cb.onReceiveValue(null);cb=c;
+              try{startActivityForResult(p.createIntent(),1);}catch(Exception e){cb=null;return false;}return true;}});
+            base=getPreferences(0).getString("url","__URL__");
+            if(base.length()==0)minta();else w.loadUrl(base+"/");}
+           void toast(String s){Toast.makeText(this,s,1).show();}
+           void minta(){final EditText t=new EditText(this);t.setText(base);t.setHint("nota.nama.workers.dev");
+            new AlertDialog.Builder(this).setTitle("Alamat web nota").setView(t).setCancelable(true)
+            .setPositiveButton("Buka",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int i){
+             String u=t.getText().toString().trim().replaceFirst("^https?://","").replaceFirst("/+$","");
+             if(u.length()==0){minta();return;}base="https://"+u;getPreferences(0).edit().putString("url",base).apply();w.loadUrl(base+"/");}}).show();}
+           protected void onActivityResult(int q,int res,Intent d){if(q==1&&cb!=null){cb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res,d));cb=null;}}
+           public void onBackPressed(){if(w.canGoBack())w.goBack();else super.onBackPressed();}
+           @JavascriptInterface public void cetak(){runOnUiThread(new Runnable(){public void run(){
+            ((PrintManager)getSystemService(PRINT_SERVICE)).print("Nota",w.createPrintDocumentAdapter("Nota"),new PrintAttributes.Builder().build());}});}
+           @JavascriptInterface public void ganti(){runOnUiThread(new Runnable(){public void run(){minta();}});}
+          }
+          JAVA
+          URL="${URL_WEB%/}"
+          sed -i "s|__URL__|$URL|" b/src/M.java
+          ICON=""
+          if [ -f icon.png ]; then cp icon.png b/res/drawable/ic.png; ICON='android:icon="@drawable/ic"'; fi
+          cat > b/AndroidManifest.xml <<XML
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="id.nota" android:versionCode="${{ github.run_number }}" android:versionName="1.${{ github.run_number }}">
+          <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/><uses-permission android:name="android.permission.INTERNET"/>
+          <application android:label="$NAMA_APK" $ICON>
+          <activity android:name=".M" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
+          <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>
+          XML
+          javac --release 8 -cp $JAR -d b/out b/src/M.java
+          $BT/d8 --min-api 24 --lib $JAR --output b $(find b/out -name '*.class')
+          $BT/aapt package -f -M b/AndroidManifest.xml -S b/res -I $JAR -F b/u.apk
+          (cd b && $BT/aapt add u.apk classes.dex)
+          $BT/zipalign -f 4 b/u.apk b/al.apk
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > b/kunci.keystore
+          else
+            echo "::warning::Secret KEYSTORE_BASE64 kosong, memakai kunci sementara"
+            KEYSTORE_PASS=sementara123
+            keytool -genkeypair -keystore b/kunci.keystore -storepass $KEYSTORE_PASS -keypass $KEYSTORE_PASS -alias nota -keyalg RSA -keysize 2048 -validity 10000 -dname CN=Nota
+          fi
+          $BT/apksigner sign --ks b/kunci.keystore --ks-key-alias nota --ks-pass env:KEYSTORE_PASS --out nota.apk b/al.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nota-apk
+          path: nota.apk
