@@ -28,9 +28,9 @@ jobs:
           rm -rf b && mkdir -p b/src b/out b/res/drawable
           cat > b/src/M.java <<'JAVA'
           package id.nota;
-          import android.app.*;import android.os.*;import android.content.*;import android.net.Uri;import android.webkit.*;import android.widget.*;import android.print.*;
+          import android.app.*;import android.os.*;import android.content.*;import android.net.Uri;import android.webkit.*;import android.widget.*;import android.print.*;import android.view.*;import android.text.*;
           public class M extends Activity{
-           WebView w;String base;ValueCallback<Uri[]> cb;
+           WebView w;String base,pass;int authTries;ValueCallback<Uri[]> cb;
            public void onCreate(Bundle b){super.onCreate(b);w=new WebView(this);setContentView(w);
             w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);
             w.addJavascriptInterface(this,"Android");
@@ -38,19 +38,35 @@ jobs:
              public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){String u=r.getUrl().toString();
               if(u.startsWith(base+"/"))return false;
               try{startActivity(new Intent(Intent.ACTION_VIEW,r.getUrl()));}catch(Exception e){toast("Aplikasi tidak ditemukan");}return true;}
-             public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())minta();}});
+             public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())minta();}
+             public void onReceivedHttpAuthRequest(WebView v,HttpAuthHandler h,String host,String realm){
+              if(pass!=null&&pass.length()>0&&authTries==0){authTries++;h.proceed("admin",pass);}
+              else{h.cancel();authTries=0;mintaPass();}}});
             w.setWebChromeClient(new WebChromeClient(){
              public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> c,FileChooserParams p){
               if(cb!=null)cb.onReceiveValue(null);cb=c;
               try{startActivityForResult(p.createIntent(),1);}catch(Exception e){cb=null;return false;}return true;}});
-            base=getPreferences(0).getString("url","__URL__");
-            if(base.length()==0)minta();else w.loadUrl(base+"/");}
+            base=getPreferences(0).getString("url","__URL__");pass=getPreferences(0).getString("pass","");
+            if(base.length()==0)minta();else muat();}
+           void muat(){authTries=0;w.loadUrl(base+"/");}
            void toast(String s){Toast.makeText(this,s,1).show();}
-           void minta(){final EditText t=new EditText(this);t.setText(base);t.setHint("nota.nama.workers.dev");
-            new AlertDialog.Builder(this).setTitle("Alamat web nota").setView(t).setCancelable(true)
+           void minta(){final EditText tu=new EditText(this);tu.setHint("nota.nama.workers.dev");tu.setText(base);
+            final EditText tp=new EditText(this);tp.setHint("Password admin (ADMIN_PASSWORD)");tp.setText(pass);
+            tp.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);int pd=(int)(16*getResources().getDisplayMetrics().density);l.setPadding(pd,pd,pd,pd);
+            l.addView(tu);l.addView(tp);
+            new AlertDialog.Builder(this).setTitle("Alamat web dan password admin").setView(l).setCancelable(base.length()>0)
             .setPositiveButton("Buka",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int i){
-             String u=t.getText().toString().trim().replaceFirst("^https?://","").replaceFirst("/+$","");
-             if(u.length()==0){minta();return;}base="https://"+u;getPreferences(0).edit().putString("url",base).apply();w.loadUrl(base+"/");}}).show();}
+             String u=tu.getText().toString().trim().replaceFirst("^https?://","").replaceFirst("/+$","");
+             if(u.length()==0){minta();return;}
+             base="https://"+u;pass=tp.getText().toString();
+             getPreferences(0).edit().putString("url",base).putString("pass",pass).apply();muat();}}).show();}
+           void mintaPass(){final EditText tp=new EditText(this);tp.setHint("Password admin");
+            tp.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            new AlertDialog.Builder(this).setTitle("Password salah atau belum diisi").setView(tp).setCancelable(true)
+            .setPositiveButton("Coba lagi",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int i){
+             pass=tp.getText().toString();getPreferences(0).edit().putString("pass",pass).apply();muat();}})
+            .setNegativeButton("Ganti alamat web",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int i){minta();}}).show();}
            protected void onActivityResult(int q,int res,Intent d){if(q==1&&cb!=null){cb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res,d));cb=null;}}
            public void onBackPressed(){if(w.canGoBack())w.goBack();else super.onBackPressed();}
            @JavascriptInterface public void cetak(){runOnUiThread(new Runnable(){public void run(){
