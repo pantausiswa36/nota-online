@@ -1,15 +1,2 @@
-NOTA DIGITAL
-
-A. Web (Cloudflare)
-1. Workers & Pages: buat Worker "Hello World" (atau buka Worker lama).
-2. Edit code: ganti seluruh isi dengan worker.js, Deploy.
-3. Buat KV namespace, tambah Binding bernama NOTA.
-4. Settings > Variables and Secrets: tambah secret PIN, Deploy.
-
-B. Android
-1. Pasang nota-digital.apk (izinkan "instal dari sumber tidak dikenal").
-2. Saat dibuka, isi alamat workers.dev Anda.
-3. Buka Pengaturan, isi data toko dan PIN.
-
-Simpan sumber/kunci.keystore (password: nota123456, alias: nota).
-Kunci ini diperlukan untuk memperbarui APK. Jangan dibagikan.
+NOTA ONLINE
+Unggah source ke repo privat, jalankan Actions > Buat APK Nota Online > Run workflow. Unduh artifact nota-online-apk. Gunakan secret KEYSTORE_BASE64 dari kunci lama secara privat. APK lama tidak disertakan agar tidak tertukar. Package id.nota tetap. Worker dalam arsip berasal dari repo lama dan memerlukan PIN; jangan deploy menimpa Worker aktif hanya untuk mengganti ikon APK.
