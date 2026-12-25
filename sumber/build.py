@@ -19,4 +19,4 @@ if(p==='/sw.js')return res("self.addEventListener('fetch',()=>{})",'text/javascr
 if(ICON[p])return res(Uint8Array.from(atob(ICON[p]),c=>c.charCodeAt(0)),'image/png');
 return res(PAGE,'text/html;charset=utf-8')}};
 '''
-open('/mnt/user-data/outputs/worker.js','w').write(js)
+open('../worker.js','w').write(js)
