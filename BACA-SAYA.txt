@@ -1,2 +1,2 @@
-NOTA ONLINE
-Unggah source ke repo privat, jalankan Actions > Buat APK Nota Online > Run workflow. Unduh artifact nota-online-apk. Gunakan secret KEYSTORE_BASE64 dari kunci lama secara privat. APK lama tidak disertakan agar tidak tertukar. Package id.nota tetap. Worker dalam arsip berasal dari repo lama dan memerlukan PIN; jangan deploy menimpa Worker aktif hanya untuk mengganti ikon APK.
+Nota Online - build pengujian
+Unggah source termasuk .github/workflows/main.yml. Jika KEYSTORE_BASE64 tidak tersedia, kunci sementara dibuat otomatis. Kunci berbeda pada setiap build tanpa secret. Cadangkan data sebelum mengganti APK. Jangan deploy ulang worker.js untuk perubahan APK ini.
