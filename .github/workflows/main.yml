@@ -1,11 +1,11 @@
-name: Buat APK
+name: Buat APK Nota Online
 on:
   push:
     branches: [main]
   workflow_dispatch:
 env:
   # ===== UBAH BAGIAN INI SAJA =====
-  NAMA_APK: "Nota Digital"
+  NAMA_APK: "Nota Online"
   URL_WEB: ""   # contoh: https://nota.nama.workers.dev
   # ================================
 jobs:
@@ -93,12 +93,13 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > b/kunci.keystore
           else
-            echo "::warning::Secret KEYSTORE_BASE64 kosong, memakai kunci sementara"
+            echo "::error::Secret KEYSTORE_BASE64 belum diatur. Gunakan kunci lama agar APK dapat diperbarui."
+            exit 1
             KEYSTORE_PASS=sementara123
             keytool -genkeypair -keystore b/kunci.keystore -storepass $KEYSTORE_PASS -keypass $KEYSTORE_PASS -alias nota -keyalg RSA -keysize 2048 -validity 10000 -dname CN=Nota
           fi
-          $BT/apksigner sign --ks b/kunci.keystore --ks-key-alias nota --ks-pass env:KEYSTORE_PASS --out nota.apk b/al.apk
+          $BT/apksigner sign --ks b/kunci.keystore --ks-key-alias nota --ks-pass env:KEYSTORE_PASS --out nota-online.apk b/al.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: nota-apk
-          path: nota.apk
+          name: nota-online-apk
+          path: nota-online.apk
